@@ -8,6 +8,8 @@ Read and write multi-track Stem MP4 (`.stem.mp4`) files with karaoke extensions.
 
 **Perfect for karaoke applications** - Store backing tracks and synchronized lyrics in a single file format compatible with DJ software like Traktor and Mixxx.
 
+**▶️ [Live Demo](https://stemsplayer.netlify.app/)** — load a `.stem.mp4` file in the browser and mute/solo individual stems. Source: [m4aplayer](https://github.com/monteslu/m4aplayer) (React + Vite, uses `stem-mp4/extractor`).
+
 ## Features
 
 - 🎵 **Multi-track Audio** - Read/write MP4 files with 5 AAC tracks (master + 4 stems)
@@ -316,6 +318,12 @@ await StemMp4Writer.write({
 
 **Karaoke Applications:**
 - [Loukai](https://github.com/monteslu/loukai) - Full karaoke player with stem control
+
+## Demos & Examples
+
+- **[Live Demo](https://stemsplayer.netlify.app/)** - In-browser stem player (load a file, mute/solo stems, waveform seek)
+- **[m4aplayer](https://github.com/monteslu/m4aplayer)** - Source code for the demo above (React + Vite + Web Audio API)
+- **[Loukai](https://loukai.com)** - Production karaoke app built on this format ([format docs](https://loukai.com/format.html))
 
 ## Testing
 
