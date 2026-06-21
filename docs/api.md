@@ -15,7 +15,7 @@ Extract a single track as a playable M4A buffer.
 **Returns:** Promise<Buffer> - Playable M4A file buffer
 
 ```javascript
-import { Extractor } from 'm4a-stems';
+import { Extractor } from 'stem-mp4';
 
 const masterBuffer = await Extractor.extractTrack('song.stem.m4a', 0);  // Master
 const vocalsBuffer = await Extractor.extractTrack('song.stem.m4a', 4);  // Vocals
@@ -60,14 +60,14 @@ Get information about all tracks in an M4A file.
 ]
 ```
 
-## M4AStemsReader
+## StemMp4Reader
 
 ### `load(m4aPath)`
 
-Load and parse an M4A Stems file with karaoke extensions.
+Load and parse a Stem MP4 file with karaoke extensions.
 
 **Parameters:**
-- `m4aPath` (string): Path to .stem.m4a file
+- `m4aPath` (string): Path to .stem.mp4 (or legacy .stem.m4a) file
 
 **Returns:** Promise<Object>
 ```javascript
@@ -127,11 +127,11 @@ Extract all audio tracks using FFmpeg.
 
 > Note: For FFmpeg-free extraction, use `Extractor.extractAllTracks()` instead.
 
-## M4AStemsWriter
+## StemMp4Writer
 
 ### `write(options)`
 
-Create an M4A Stems file.
+Create a Stem MP4 file.
 
 **Parameters:**
 - `options` (Object):

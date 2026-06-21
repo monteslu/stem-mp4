@@ -1,6 +1,6 @@
 /**
- * M4A Stems Reader
- * Load and parse M4A Stems files with karaoke extensions
+ * Stem MP4 Reader
+ * Load and parse Stem MP4 files with karaoke extensions
  */
 
 import { parseFile } from 'music-metadata';
@@ -12,7 +12,7 @@ import fs from 'fs';
 
 const execAsync = promisify(exec);
 
-class M4AStemsReader {
+class StemMp4Reader {
   /**
    * Extract a single audio track from M4A file using FFmpeg
    * @param {string} m4aPath - Path to M4A file
@@ -82,9 +82,9 @@ class M4AStemsReader {
   }
 
   /**
-   * Load and parse M4A Stems file with karaoke extensions
-   * @param {string} m4aPath - Path to .stem.m4a file
-   * @returns {Promise<Object>} Parsed M4A data
+   * Load and parse a Stem MP4 file with karaoke extensions
+   * @param {string} m4aPath - Path to .stem.mp4 (or legacy .stem.m4a) file
+   * @returns {Promise<Object>} Parsed stem data
    */
   static async load(m4aPath) {
     try {
@@ -348,4 +348,4 @@ class M4AStemsReader {
   }
 }
 
-export default M4AStemsReader;
+export default StemMp4Reader;

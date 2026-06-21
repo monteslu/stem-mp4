@@ -1,7 +1,7 @@
 /**
- * M4A Stems Integrity Tests
+ * Stem MP4 Integrity Tests
  *
- * Critical tests to ensure m4a-stems never corrupts user files
+ * Critical tests to ensure stem-mp4 never corrupts user files
  * Uses test/examples/Dr_Tom-House_of_the_rising_sun-clip.stem.m4a
  */
 
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-import M4AStemsReader from '../src/reader.js';
+import StemMp4Reader from '../src/reader.js';
 import * as Atoms from '../src/atoms.js';
 
 const EXAMPLE_FILE = path.join(__dirname, 'examples', 'Dr_Tom-House_of_the_rising_sun-clip.stem.m4a');
@@ -40,7 +40,7 @@ describe('File Integrity Tests', () => {
     await fs.access(EXAMPLE_FILE);
 
     // Create temp directory for test outputs
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'm4a-stems-test-'));
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'stem-mp4-test-'));
 
     // Store original file properties
     originalHash = await hashFile(EXAMPLE_FILE);
@@ -48,7 +48,7 @@ describe('File Integrity Tests', () => {
     originalSize = stats.size;
 
     // Load original file data
-    originalData = await M4AStemsReader.load(EXAMPLE_FILE);
+    originalData = await StemMp4Reader.load(EXAMPLE_FILE);
 
     console.log(`\n📁 Test file: ${path.basename(EXAMPLE_FILE)}`);
     console.log(`   Size: ${(originalSize / 1024 / 1024).toFixed(2)} MB`);
@@ -61,7 +61,7 @@ describe('File Integrity Tests', () => {
   });
 
   test('Read: Successfully loads example file', async () => {
-    const data = await M4AStemsReader.load(EXAMPLE_FILE);
+    const data = await StemMp4Reader.load(EXAMPLE_FILE);
 
     assert.ok(data, 'Should return data');
     assert.ok(data.metadata, 'Should have metadata');
@@ -70,7 +70,7 @@ describe('File Integrity Tests', () => {
   });
 
   test('Read: Parses metadata correctly', async () => {
-    const data = await M4AStemsReader.load(EXAMPLE_FILE);
+    const data = await StemMp4Reader.load(EXAMPLE_FILE);
 
     assert.ok(data.metadata.title, 'Should have title');
     assert.ok(data.metadata.artist, 'Should have artist');
@@ -79,7 +79,7 @@ describe('File Integrity Tests', () => {
   });
 
   test('Read: Parses audio sources', async () => {
-    const data = await M4AStemsReader.load(EXAMPLE_FILE);
+    const data = await StemMp4Reader.load(EXAMPLE_FILE);
 
     assert.ok(data.audio, 'Should have audio object');
     assert.ok(data.audio.sources, 'Should have sources array');
@@ -97,7 +97,7 @@ describe('File Integrity Tests', () => {
     const outputPath = path.join(tempDir, 'roundtrip-test.stem.m4a');
 
     // Read original
-    const original = await M4AStemsReader.load(EXAMPLE_FILE);
+    const original = await StemMp4Reader.load(EXAMPLE_FILE);
 
     // Write unchanged
     const karaData = {
@@ -129,7 +129,7 @@ describe('File Integrity Tests', () => {
     await Atoms.writeKaraAtom(outputPath, karaData);
 
     // Read back
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     // Compare metadata
     assert.equal(readback.metadata.title, original.metadata.title, 'Title should match');
@@ -199,7 +199,7 @@ describe('File Integrity Tests', () => {
     });
 
     // Read back
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     // Verify metadata changed
     assert.equal(readback.metadata.title, 'Test Title Modified', 'Title should be modified');
@@ -241,7 +241,7 @@ describe('File Integrity Tests', () => {
     await Atoms.writeKaraAtom(outputPath, karaData);
 
     // Read back
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     // Verify lyrics changed
     assert.ok(readback.lyrics[0].text.startsWith('Modified Line 0:'), 'First lyric should be modified');
@@ -258,7 +258,7 @@ describe('File Integrity Tests', () => {
     await fs.copyFile(EXAMPLE_FILE, outputPath);
 
     // Read to get preserved atoms
-    const original = await M4AStemsReader.load(EXAMPLE_FILE);
+    const original = await StemMp4Reader.load(EXAMPLE_FILE);
 
     // Write minimal change
     const karaData = {
@@ -282,7 +282,7 @@ describe('File Integrity Tests', () => {
     await Atoms.writeKaraAtom(outputPath, karaData);
 
     // Read back
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     // If original had preserved atoms, they should still be there
     if (original._preservedAtoms && Object.keys(original._preservedAtoms).length > 0) {
@@ -412,7 +412,7 @@ describe('File Integrity Tests', () => {
     await Atoms.addMusicalKey(outputPath, 'Am');
 
     // Read back
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     // Verify key
     assert.ok(readback.metadata.key, 'Should have key');
@@ -451,7 +451,7 @@ describe('File Integrity Tests', () => {
     await Atoms.writeKaraAtom(outputPath, karaData);
 
     // Read back - should not throw or corrupt
-    const readback = await M4AStemsReader.load(outputPath);
+    const readback = await StemMp4Reader.load(outputPath);
 
     assert.equal(readback.metadata.title, 'Edit 1', 'Title should be updated');
     assert.equal(readback.metadata.artist, 'Edit 2', 'Artist should be updated');

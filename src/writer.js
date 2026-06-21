@@ -1,6 +1,6 @@
 /**
- * M4A Stems Writer
- * Create M4A Stems files with karaoke extensions
+ * Stem MP4 Writer
+ * Create Stem MP4 files with karaoke extensions
  */
 
 import { spawn } from 'child_process';
@@ -46,9 +46,9 @@ async function spawnAsync(cmd, args) {
   });
 }
 
-class M4AStemsWriter {
+class StemMp4Writer {
   /**
-   * Write M4A Stems file
+   * Write Stem MP4 file
    * @param {Object} options - Write options
    * @returns {Promise<Object>} Write results
    */
@@ -472,4 +472,4 @@ class M4AStemsWriter {
   }
 }
 
-export default M4AStemsWriter;
+export default StemMp4Writer;

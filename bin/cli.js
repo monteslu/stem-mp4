@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 
 /**
- * M4A Stems CLI
- * Dump M4A atoms and karaoke data as JSON
+ * Stem MP4 CLI
+ * Dump MP4 atoms and karaoke data as JSON
  */
 
 import { parseArgs } from 'node:util';
 import { readFile } from 'fs/promises';
 import path from 'path';
-import M4AStemsReader from '../src/reader.js';
+import StemMp4Reader from '../src/reader.js';
 
 const USAGE = `
-m4a-stems - Inspect M4A Stems files and karaoke data
+stem-mp4 - Inspect Stem MP4 files and karaoke data
 
 Usage:
-  npx m4a-stems <file.m4a> [options]
+  npx stem-mp4 <file.stem.mp4> [options]
 
 Options:
   --help, -h          Show this help message
@@ -27,11 +27,11 @@ Options:
   --compact           Compact JSON output (no pretty print)
 
 Examples:
-  npx m4a-stems song.stem.m4a
-  npx m4a-stems song.stem.m4a --metadata
-  npx m4a-stems song.stem.m4a --lyrics --compact
-  npx m4a-stems song.stem.m4a --atoms > atoms.json
-  npx m4a-stems song.stem.m4a --raw > output.json
+  npx stem-mp4 song.stem.mp4
+  npx stem-mp4 song.stem.mp4 --metadata
+  npx stem-mp4 song.stem.mp4 --lyrics --compact
+  npx stem-mp4 song.stem.mp4 --atoms > atoms.json
+  npx stem-mp4 song.stem.mp4 --raw > output.json
 `;
 
 async function main() {
@@ -114,8 +114,8 @@ async function main() {
       return;
     }
 
-    // Load M4A file
-    const data = await M4AStemsReader.load(filePath);
+    // Load Stem MP4 file
+    const data = await StemMp4Reader.load(filePath);
 
     // If no specific sections requested, show everything
     const showAll = !showMetadata && !showLyrics && !showAudio && !showFeatures;

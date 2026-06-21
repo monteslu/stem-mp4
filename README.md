@@ -1,16 +1,16 @@
-# m4a-stems
+# stem-mp4
 
-[![Tests](https://github.com/monteslu/m4a-stems/actions/workflows/test.yml/badge.svg)](https://github.com/monteslu/m4a-stems/actions/workflows/test.yml)
-[![npm version](https://badge.fury.io/js/m4a-stems.svg)](https://www.npmjs.com/package/m4a-stems)
+[![Tests](https://github.com/monteslu/stem-mp4/actions/workflows/test.yml/badge.svg)](https://github.com/monteslu/stem-mp4/actions/workflows/test.yml)
+[![npm version](https://badge.fury.io/js/stem-mp4.svg)](https://www.npmjs.com/package/stem-mp4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Read and write multi-track M4A Stems files with karaoke extensions.
+Read and write multi-track Stem MP4 (`.stem.mp4`) files with karaoke extensions.
 
 **Perfect for karaoke applications** - Store backing tracks and synchronized lyrics in a single file format compatible with DJ software like Traktor and Mixxx.
 
 ## Features
 
-- 🎵 **Multi-track Audio** - Read/write M4A files with 5 AAC tracks (master + 4 stems)
+- 🎵 **Multi-track Audio** - Read/write MP4 files with 5 AAC tracks (master + 4 stems)
 - 🎤 **Karaoke Lyrics** - Synchronized lyrics with word-level timing
 - 🎹 **Musical Metadata** - Key detection, BPM, vocal pitch tracking
 - 🎛️ **NI Stems Compatible** - Works with Traktor, Mixxx, and other DJ software
@@ -22,7 +22,7 @@ Read and write multi-track M4A Stems files with karaoke extensions.
 ## Installation
 
 ```bash
-npm install m4a-stems
+npm install stem-mp4
 ```
 
 **Requirements:**
@@ -67,11 +67,11 @@ The Extractor works with binary data - you handle the I/O, the library handles t
 #### Node.js Usage
 
 ```javascript
-import * as Extractor from 'm4a-stems/extractor';
+import * as Extractor from 'stem-mp4/extractor';
 import fs from 'fs/promises';
 
 // Read the file yourself
-const fileData = await fs.readFile('song.stem.m4a');
+const fileData = await fs.readFile('song.stem.mp4');
 
 // Extract tracks (synchronous, returns Uint8Array)
 const trackBuffer = Extractor.extractTrack(fileData, 0);
@@ -83,10 +83,10 @@ const count = Extractor.getTrackCount(fileData);
 #### Browser Usage
 
 ```javascript
-import * as Extractor from 'm4a-stems/extractor';
+import * as Extractor from 'stem-mp4/extractor';
 
 // Fetch the file yourself
-const response = await fetch('song.stem.m4a');
+const response = await fetch('song.stem.mp4');
 const arrayBuffer = await response.arrayBuffer();
 
 // Extract tracks (synchronous, returns Uint8Array)
@@ -97,10 +97,10 @@ const allTracks = Extractor.extractAllTracks(arrayBuffer);
 #### Browser with Web Audio API
 
 ```javascript
-import * as Extractor from 'm4a-stems/extractor';
+import * as Extractor from 'stem-mp4/extractor';
 
 // Fetch stems file
-const response = await fetch('song.stem.m4a');
+const response = await fetch('song.stem.mp4');
 const arrayBuffer = await response.arrayBuffer();
 
 // Extract all tracks as separate M4A buffers
@@ -118,10 +118,10 @@ const audioBuffers = await Promise.all(
 ### Read Metadata and Lyrics
 
 ```javascript
-import { M4AStemsReader, Atoms } from 'm4a-stems';
+import { StemMp4Reader, Atoms } from 'stem-mp4';
 
 // Full file load
-const data = await M4AStemsReader.load('song.stem.m4a');
+const data = await StemMp4Reader.load('song.stem.mp4');
 
 console.log(data.metadata.title);     // "Song Title"
 console.log(data.metadata.artist);    // "Artist Name"
@@ -136,23 +136,23 @@ console.log(data.lyrics);
 // ]
 
 // Or read atoms directly
-const stems = await Atoms.readNiStemsMetadata('song.stem.m4a');
+const stems = await Atoms.readNiStemsMetadata('song.stem.mp4');
 // { version: 1, mastering_dsp: {...}, stems: [{name: 'drums', color: '#FF0000'}, ...] }
 
-const kara = await Atoms.readKaraAtom('song.stem.m4a');
+const kara = await Atoms.readKaraAtom('song.stem.mp4');
 // { timing: {...}, lines: [...], singers: {...} }
 ```
 
 ### Write Metadata
 
 ```javascript
-import { Atoms } from 'm4a-stems';
+import { Atoms } from 'stem-mp4';
 
 // Add NI Stems metadata (for DJ software)
-await Atoms.addNiStemsMetadata('song.stem.m4a', ['drums', 'bass', 'other', 'vocals']);
+await Atoms.addNiStemsMetadata('song.stem.mp4', ['drums', 'bass', 'other', 'vocals']);
 
 // Add karaoke data
-await Atoms.writeKaraAtom('song.stem.m4a', {
+await Atoms.writeKaraAtom('song.stem.mp4', {
   timing: { offset_sec: 0 },
   lines: [
     {
@@ -165,7 +165,7 @@ await Atoms.writeKaraAtom('song.stem.m4a', {
 });
 
 // Add standard metadata
-await Atoms.addStandardMetadata('song.stem.m4a', {
+await Atoms.addStandardMetadata('song.stem.mp4', {
   title: 'Song Title',
   artist: 'Artist Name',
   album: 'Album Name',
@@ -175,7 +175,7 @@ await Atoms.addStandardMetadata('song.stem.m4a', {
 });
 
 // Add musical key
-await Atoms.addMusicalKey('song.stem.m4a', 'Am');
+await Atoms.addMusicalKey('song.stem.mp4', 'Am');
 ```
 
 ### Create New Stem Files (Requires FFmpeg)
@@ -183,10 +183,10 @@ await Atoms.addMusicalKey('song.stem.m4a', 'Am');
 The Writer requires FFmpeg to encode WAV files to AAC and mux the multi-track container.
 
 ```javascript
-import { M4AStemsWriter } from 'm4a-stems';
+import { StemMp4Writer } from 'stem-mp4';
 
-await M4AStemsWriter.write({
-  outputPath: 'output.stem.m4a',
+await StemMp4Writer.write({
+  outputPath: 'output.stem.mp4',
 
   // Audio stems (WAV files to be encoded to AAC)
   stemsWavFiles: {
@@ -224,16 +224,16 @@ await M4AStemsWriter.write({
 
 ```bash
 # Inspect file structure
-npx m4a-stems song.stem.m4a
+npx stem-mp4 song.stem.mp4
 
 # Show only metadata
-npx m4a-stems song.stem.m4a --metadata
+npx stem-mp4 song.stem.mp4 --metadata
 
 # Show only lyrics
-npx m4a-stems song.stem.m4a --lyrics
+npx stem-mp4 song.stem.mp4 --lyrics
 
 # Show MP4 atom tree
-npx m4a-stems song.stem.m4a --atoms
+npx stem-mp4 song.stem.mp4 --atoms
 ```
 
 ## API Reference
@@ -241,7 +241,7 @@ npx m4a-stems song.stem.m4a --atoms
 ### Extractor (FFmpeg-free)
 
 ```javascript
-import * as Extractor from 'm4a-stems/extractor';
+import * as Extractor from 'stem-mp4/extractor';
 ```
 
 All functions are synchronous. Input accepts `Uint8Array`, `ArrayBuffer`, or Node.js `Buffer`:
@@ -256,7 +256,7 @@ Extractor.getTrackInfo(data) → TrackInfo[]
 ### Atoms
 
 ```javascript
-import { Atoms } from 'm4a-stems';
+import { Atoms } from 'stem-mp4';
 
 // NI Stems metadata
 await Atoms.readNiStemsMetadata(filePath) → Object
@@ -279,9 +279,9 @@ await Atoms.dumpAtomTree(filePath) → Object[]
 ### Reader
 
 ```javascript
-import { M4AStemsReader } from 'm4a-stems';
+import { StemMp4Reader } from 'stem-mp4';
 
-const data = await M4AStemsReader.load(filePath);
+const data = await StemMp4Reader.load(filePath);
 // {
 //   metadata: { title, artist, album, duration, key, tempo, genre, year },
 //   lyrics: [{ start, end, text, words? }],
@@ -293,9 +293,9 @@ const data = await M4AStemsReader.load(filePath);
 ### Writer (Requires FFmpeg)
 
 ```javascript
-import { M4AStemsWriter } from 'm4a-stems';
+import { StemMp4Writer } from 'stem-mp4';
 
-await M4AStemsWriter.write({
+await StemMp4Writer.write({
   outputPath,
   stemsWavFiles: { vocals, drums, bass, other },  // WAV files to encode
   mixdownWav,

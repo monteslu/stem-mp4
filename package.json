@@ -1,7 +1,7 @@
 {
-  "name": "m4a-stems",
-  "version": "0.3.0",
-  "description": "Read and write multi-track M4A Stems files with karaoke extensions",
+  "name": "stem-mp4",
+  "version": "0.4.0",
+  "description": "Read and write multi-track Stem MP4 (.stem.mp4) files with karaoke extensions",
   "main": "src/index.js",
   "type": "module",
   "exports": {
@@ -9,7 +9,7 @@
     "./extractor": "./src/extractor.js"
   },
   "bin": {
-    "m4a-stems": "./bin/cli.js"
+    "stem-mp4": "./bin/cli.js"
   },
   "scripts": {
     "test": "node --test test/integrity.test.js && node test/extractor.test.js",
@@ -19,24 +19,25 @@
     "lint:fix": "eslint src test --fix"
   },
   "keywords": [
-    "m4a",
+    "stem-mp4",
     "stems",
+    "mp4",
+    "m4a",
     "karaoke",
     "audio",
     "multitrack",
     "traktor",
     "ni-stems",
-    "mp4",
     "ffmpeg",
     "browser",
     "isomorphic",
     "web-audio"
   ],
-  "author": "",
+  "author": "Luis Montes",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/monteslu/m4a-stems.git"
+    "url": "https://github.com/monteslu/stem-mp4.git"
   },
   "engines": {
     "node": ">=18.0.0"
