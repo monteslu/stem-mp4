@@ -11,7 +11,7 @@
  * a download with no filesystem.
  */
 
-import { muxTracks } from './extractor.js';
+import { muxTracks } from './muxer.js';
 import * as Atoms from './atoms.js';
 
 // Optional Node filesystem (only used when outputPath is given). Lazy + guarded so
