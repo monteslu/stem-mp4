@@ -30,6 +30,16 @@ function readBigUInt64BE(data, offset) {
 }
 
 /**
+ * Helper: Write big-endian uint64 to Uint8Array (value as Number)
+ */
+function writeBigUInt64BE(data, value, offset) {
+  const high = Math.floor(value / 0x100000000);
+  const low = value % 0x100000000;
+  writeUInt32BE(data, high, offset);
+  writeUInt32BE(data, low >>> 0, offset + 4);
+}
+
+/**
  * Helper: Read uint8 from Uint8Array
  */
 function readUInt8(data, offset) {
@@ -126,7 +136,10 @@ function parseAtoms(buffer, offset = 0, maxLength = null) {
   const endOffset = maxLength ? offset + maxLength : buffer.length;
   let pos = offset;
 
-  while (pos < endOffset - 8) {
+  // `pos + 8 <= endOffset` (not `pos < endOffset - 8`) so an atom occupying
+  // exactly the final 8 bytes — e.g. an empty container like an empty `ilst`
+  // (size 8, no children) — is still parsed instead of silently dropped.
+  while (pos + 8 <= endOffset) {
     const size = readUInt32BE(buffer, pos);
     const type = readString(buffer, pos + 4, 4);
 
@@ -915,4 +928,28 @@ export default {
   extractAllTracks,
   getTrackCount,
   getTrackInfo,
+};
+
+// ---------------------------------------------------------------------------
+// Shared pure-JS box-manipulation helpers.
+//
+// Exported so atoms.js (and any other isomorphic consumer) reuses ONE
+// box-manipulation vocabulary instead of re-implementing Buffer ops. These are
+// all Uint8Array/DataView based and work identically in Node and the browser.
+// ---------------------------------------------------------------------------
+export {
+  readUInt32BE,
+  readBigUInt64BE,
+  writeBigUInt64BE,
+  readUInt8,
+  readString,
+  writeUInt32BE,
+  writeUInt16BE,
+  writeString,
+  concatArrays,
+  sliceArray,
+  toUint8Array,
+  parseAtoms,
+  findAtom,
+  createAtom,
 };

@@ -15,6 +15,9 @@ export default [
         __filename: 'readonly',
         // ES2022 globals
         globalThis: 'readonly',
+        // Web/Node standard globals (isomorphic code)
+        TextEncoder: 'readonly',
+        TextDecoder: 'readonly',
       },
     },
     rules: {
