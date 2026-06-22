@@ -430,8 +430,7 @@ export async function addNiStemsMetadata(filePath, stemNames = null) {
  * @param {string} filePath - Path to MP4 file
  * @param {Array<number>} trackIndices - Indices of tracks to disable (0-based)
  */
-export async function disableTracks(filePath, trackIndices) {
-  console.log(`Track disabling not yet implemented - skipping tracks ${trackIndices.join(', ')}`);
+export async function disableTracks(_filePath, _trackIndices) {
   // TODO: Implement track disabling
 }
 
@@ -532,16 +531,11 @@ export function addStandardMetadataBuffer(uint8, metadata) {
   let fileBuffer = toUint8Array(uint8);
   const atomsToWrite = buildStandardMetadataAtoms(metadata);
   if (atomsToWrite.length === 0) {
-    console.log('ℹ️  No standard metadata to write');
     return fileBuffer;
   }
-  console.log(
-    `📝 Writing ${atomsToWrite.length} standard metadata atoms: ${atomsToWrite.map((a) => a.name).join(', ')}`
-  );
   for (const { atom } of atomsToWrite) {
     fileBuffer = injectAtomToIlstCore(fileBuffer, atom);
   }
-  console.log('✅ Standard metadata written successfully');
   return fileBuffer;
 }
 
@@ -1036,9 +1030,6 @@ function updateMetaWithKara(fileBuffer, metaAtom, karaAtomData) {
  * converted to Uint8Array helpers. Mutates `moovBuffer` in place.
  */
 function updateChunkOffsets(moovBuffer, sizeDelta, shiftThreshold) {
-  let stcoCount = 0;
-  let co64Count = 0;
-  let totalUpdated = 0;
 
   const searchAtoms = (buffer, start, end) => {
     let pos = start;
@@ -1055,7 +1046,6 @@ function updateChunkOffsets(moovBuffer, sizeDelta, shiftThreshold) {
 
         // Update 32-bit chunk offset table (stco)
         if (atype === 'stco') {
-          stcoCount++;
           const entryCount = readUInt32BE(buffer, pos + 12);
 
           for (let i = 0; i < entryCount; i++) {
@@ -1066,13 +1056,11 @@ function updateChunkOffsets(moovBuffer, sizeDelta, shiftThreshold) {
             if (chunkOffset >= shiftThreshold) {
               const newOffset = chunkOffset + sizeDelta;
               writeUInt32BE(buffer, newOffset, offsetPos);
-              totalUpdated++;
             }
           }
         }
         // Update 64-bit chunk offset table (co64)
         else if (atype === 'co64') {
-          co64Count++;
           const entryCount = readUInt32BE(buffer, pos + 12);
 
           for (let i = 0; i < entryCount; i++) {
@@ -1083,7 +1071,6 @@ function updateChunkOffsets(moovBuffer, sizeDelta, shiftThreshold) {
             if (chunkOffset >= shiftThreshold) {
               const newOffset = chunkOffset + sizeDelta;
               writeBigUInt64BE(buffer, newOffset, offsetPos);
-              totalUpdated++;
             }
           }
         }
@@ -1101,9 +1088,6 @@ function updateChunkOffsets(moovBuffer, sizeDelta, shiftThreshold) {
   };
 
   searchAtoms(moovBuffer, 0, moovBuffer.length);
-  console.log(
-    `✅ Chunk offset update complete: ${stcoCount} stco + ${co64Count} co64 atoms, ${totalUpdated} offsets updated`
-  );
 }
 
 /**
@@ -1174,9 +1158,6 @@ function injectStemAtomCore(inputBuffer, stemData) {
   writeUInt32BE(newFileBuffer, newMoovSize, moovAtom.offset);
 
   // CRITICAL: Update chunk offset tables (stco/co64)
-  console.log(
-    `🔧 Updating chunk offsets: moov grew by ${stemAtomSize} bytes, data after position ${originalMoovEnd} shifted`
-  );
 
   // Extract the moov atom, patch offsets, copy back.
   const moovBuffer = sliceArray(newFileBuffer, moovAtom.offset, moovAtom.offset + newMoovSize);
@@ -1192,9 +1173,6 @@ function injectStemAtomCore(inputBuffer, stemData) {
  * Mutates `moovBuffer` in place.
  */
 function updateChunkOffsetsForStem(moovBuffer, offsetDelta, shiftThreshold) {
-  let stcoCount = 0;
-  let co64Count = 0;
-  let totalUpdated = 0;
 
   const searchAtoms = (buffer, start, end) => {
     let pos = start;
@@ -1211,9 +1189,7 @@ function updateChunkOffsetsForStem(moovBuffer, offsetDelta, shiftThreshold) {
 
         // Update 32-bit chunk offset table (stco)
         if (atype === 'stco') {
-          stcoCount++;
           const entryCount = readUInt32BE(buffer, pos + 12);
-          console.log(`  Found stco at position ${pos}, ${entryCount} entries, updating...`);
 
           for (let i = 0; i < entryCount; i++) {
             const offsetPos = pos + 16 + i * 4;
@@ -1223,15 +1199,12 @@ function updateChunkOffsetsForStem(moovBuffer, offsetDelta, shiftThreshold) {
             if (chunkOffset >= shiftThreshold) {
               const newOffset = chunkOffset + offsetDelta;
               writeUInt32BE(buffer, newOffset, offsetPos);
-              totalUpdated++;
             }
           }
         }
         // Update 64-bit chunk offset table (co64)
         else if (atype === 'co64') {
-          co64Count++;
           const entryCount = readUInt32BE(buffer, pos + 12);
-          console.log(`  Found co64 at position ${pos}, ${entryCount} entries, updating...`);
 
           for (let i = 0; i < entryCount; i++) {
             const offsetPos = pos + 16 + i * 8;
@@ -1241,7 +1214,6 @@ function updateChunkOffsetsForStem(moovBuffer, offsetDelta, shiftThreshold) {
             if (chunkOffset >= shiftThreshold) {
               const newOffset = chunkOffset + offsetDelta;
               writeBigUInt64BE(buffer, newOffset, offsetPos);
-              totalUpdated++;
             }
           }
         }
@@ -1259,9 +1231,6 @@ function updateChunkOffsetsForStem(moovBuffer, offsetDelta, shiftThreshold) {
   };
 
   searchAtoms(moovBuffer, 0, moovBuffer.length);
-  console.log(
-    `✅ Chunk offset update complete: found ${stcoCount} stco + ${co64Count} co64 atoms, updated ${totalUpdated} offsets`
-  );
 }
 
 /**
@@ -1291,7 +1260,6 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
   let udtaPos, udtaSize;
   if (!udtaAtom) {
     // Create udta at end of moov
-    console.log('  Creating udta atom...');
     udtaPos = moovAtom.offset + moovAtom.size;
     const udtaHeader = new Uint8Array(8);
     writeUInt32BE(udtaHeader, 8, 0);
@@ -1316,7 +1284,6 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
   let metaPos, metaSize;
   if (!metaAtom) {
     // Create meta at end of udta
-    console.log('  Creating meta atom...');
     metaPos = udtaPos + udtaSize;
 
     const metaVersion = new Uint8Array(4); // version/flags = 0
@@ -1360,7 +1327,6 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
   let insertPos;
   if (!ilstAtom) {
     // Create ilst at end of meta
-    console.log('  Creating ilst atom...');
     insertPos = metaPos + metaSize;
 
     const ilst = createAtom('ilst', atomData);
@@ -1409,16 +1375,8 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
         const childName = extractFreeformName(childData);
         const matches = childNamespace === newAtomNamespace && childName === newAtomName;
 
-        if (matches) {
-          console.log(`  Found existing ${childNamespace}:${childName} atom, will replace`);
-        }
-
         return matches;
       });
-
-      if (!existingAtom) {
-        console.log(`  No existing ${newAtomNamespace}:${newAtomName} atom found, will add new`);
-      }
     } else {
       // For standard atoms, match by type
       existingAtom = ilstChildren.find((child) => child.type === atomType);
@@ -1428,7 +1386,6 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
 
     if (existingAtom) {
       // Replace existing atom
-      console.log(`  Replacing existing ${atomType} atom...`);
 
       const beforeAtom = sliceArray(fileBuffer, 0, existingAtom.offset);
       const afterAtom = sliceArray(fileBuffer, existingAtom.offset + existingAtom.size);
@@ -1437,7 +1394,6 @@ function injectAtomToIlstCore(inputBuffer, atomData) {
       sizeDelta = atomData.length - existingAtom.size;
     } else {
       // Add atom to end of existing ilst
-      console.log(`  Adding new ${atomType} atom to ilst...`);
       insertPos = ilstAtom.offset + ilstAtom.size;
 
       const beforeAtom = sliceArray(fileBuffer, 0, insertPos);
