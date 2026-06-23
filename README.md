@@ -12,14 +12,14 @@ Read and write multi-track Stem MP4 (`.stem.mp4`) files with karaoke extensions.
 
 ## Features
 
-- 🎵 **Multi-track Audio** - Read/write MP4 files with 5 AAC tracks (master + 4 stems)
+- 🎵 **Multi-track Audio** - Read/write MP4 files with 5 tracks (master + 4 stems)
 - 🎤 **Karaoke Lyrics** - Synchronized lyrics with word-level timing
 - 🎹 **Musical Metadata** - Key detection, BPM, vocal pitch tracking
 - 🎛️ **NI Stems Compatible** - Works with Traktor, Mixxx, and other DJ software
-- 🔧 **FFmpeg-free Extraction** - Extract tracks in pure JS (no external dependencies)
-- 🏭 **FFmpeg-based Writing** - Create stem files from WAV sources
+- 🔧 **100% Pure JS** - Read AND write in pure JS, no FFmpeg or native deps
+- 🎚️ **Codec-agnostic** - You supply pre-encoded MP4 tracks; the lib only does the container (AAC is the NI Stems standard; ALAC/others mux fine too)
 - 📝 **iTunes Compatible** - Standard metadata atoms (title, artist, album)
-- 🌐 **Isomorphic Extractor** - Works in both Node.js and browsers
+- 🌐 **Fully Isomorphic** - Reader AND writer work in both Node.js and browsers
 
 ## Installation
 
@@ -57,9 +57,9 @@ This dual approach means files work in both DJ software and karaoke applications
 
 ## Quick Start
 
-### Extract Audio Tracks (No FFmpeg Required)
+### Extract Audio Tracks
 
-The Extractor works with binary data - you handle the I/O, the library handles the extraction.
+The Extractor works with binary data - you handle the I/O, the library handles the extraction. Returns each track as a standalone MP4/M4A buffer.
 
 **Accepted input types:**
 - `Uint8Array` - works everywhere
@@ -180,26 +180,38 @@ await Atoms.addStandardMetadata('song.stem.mp4', {
 await Atoms.addMusicalKey('song.stem.mp4', 'Am');
 ```
 
-### Create New Stem Files (Requires FFmpeg)
+### Create New Stem Files (Pure JS — No FFmpeg)
 
-The Writer requires FFmpeg to encode WAV files to AAC and mux the multi-track container.
+The Writer is pure JS: it muxes the multi-track container and writes the karaoke/
+metadata atoms. **You supply the audio already encoded as MP4-wrapped tracks** —
+encoding is intentionally the caller's job, so the library stays dependency-free
+and runs identically in Node and the browser.
+
+> **Input contract:** each track is **AAC (or ALAC, etc.) samples inside an MP4/
+> M4A container** — a `Uint8Array`/`ArrayBuffer`/`Buffer`. NOT a raw ADTS `.aac`
+> elementary stream (no `moov`/sample table → can't be muxed). The writer copies
+> each input's sample table + codec description verbatim, so it's codec-agnostic;
+> just make sure all tracks share the same sample rate and encoder priming.
+> Produce the tracks however you like — `ffmpeg -c:a aac out.m4a` on a server,
+> [ffmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) or WebCodecs in a
+> browser.
 
 ```javascript
 import { StemMp4Writer } from 'stem-mp4';
 
 await StemMp4Writer.write({
-  outputPath: 'output.stem.mp4',
+  outputPath: 'output.stem.mp4', // Node only; omit in the browser and use the returned `data`
 
-  // Audio stems (WAV files to be encoded to AAC)
-  stemsWavFiles: {
-    vocals: 'tracks/vocals.wav',
-    drums: 'tracks/drums.wav',
-    bass: 'tracks/bass.wav',
-    other: 'tracks/other.wav',
+  // Pre-encoded single-track AAC-in-MP4 (Uint8Array / ArrayBuffer / Buffer)
+  stemsAac: {
+    vocals: vocalsAac,
+    drums: drumsAac,
+    bass: bassAac,
+    other: otherAac,
   },
 
-  // Full mix for backward compatibility
-  mixdownWav: 'tracks/mixdown.wav',
+  // The full mix = NI-Stems master track (also pre-encoded MP4)
+  mixdownAac,
 
   // Metadata
   metadata: {
@@ -217,9 +229,13 @@ await StemMp4Writer.write({
     ],
   },
 
-  // AAC is the NI Stems standard (default if omitted)
-  codec: 'aac',
+  // AAC priming delay your encoder introduced (default 1105 = ffmpeg's native aac).
+  // Used to align lyric timing — set correctly if you use a different encoder.
+  encoderDelaySamples: 1105,
 });
+
+// Returns { success, data: Uint8Array, outputFile?, fileSizeBytes, profile }.
+// In the browser, offer `data` as a download — no filesystem needed.
 ```
 
 ## Command Line Interface
@@ -240,7 +256,7 @@ npx stem-mp4 song.stem.mp4 --atoms
 
 ## API Reference
 
-### Extractor (FFmpeg-free)
+### Extractor
 
 ```javascript
 import * as Extractor from 'stem-mp4/extractor';
@@ -292,18 +308,20 @@ const data = await StemMp4Reader.load(filePath);
 // }
 ```
 
-### Writer (Requires FFmpeg)
+### Writer (Pure JS)
 
 ```javascript
 import { StemMp4Writer } from 'stem-mp4';
 
-await StemMp4Writer.write({
-  outputPath,
-  stemsWavFiles: { vocals, drums, bass, other },  // WAV files to encode
-  mixdownWav,
+const { data } = await StemMp4Writer.write({
+  outputPath,                                  // Node only; omit in browser, use returned `data`
+  stemsAac: { vocals, drums, bass, other },    // pre-encoded MP4-wrapped tracks (Uint8Array/ArrayBuffer/Buffer)
+  mixdownAac,                                  // the master/full-mix track
   metadata: { title, artist, album, key, tempo, genre, year },
   lyricsData: { lines },
-  codec: 'aac',  // 'aac' (default, NI Stems standard) or 'alac' (lossless)
+  profile: 'STEMS-4',                          // 'STEMS-4' (default) | 'STEMS-2' (music + vocals)
+  encoderDelaySamples: 1105,                   // your encoder's AAC priming (default = ffmpeg native aac)
+  sampleRate: 44100,
 });
 ```
 

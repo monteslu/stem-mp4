@@ -1,6 +1,6 @@
 {
   "name": "stem-mp4",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Read and write multi-track Stem MP4 (.stem.mp4) files with karaoke extensions",
   "main": "src/index.js",
   "type": "module",
