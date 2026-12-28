@@ -217,8 +217,7 @@ export function extractFreeformName(freeformAtom) {
 // ============================================================================
 
 /**
- * Create meta > ilst > kara structure (returns the meta CONTENT, i.e. the bytes
- * that go inside a meta atom: version/flags + hdlr + ilst).
+ * Create meta > ilst > kara structure (returns the complete meta atom).
  */
 function createMetaIlstKaraStructure(karaAtomData) {
   const ilst = createAtom('ilst', karaAtomData);
@@ -236,7 +235,7 @@ function createMetaIlstKaraStructure(karaAtomData) {
   ]);
   const hdlr = createAtom('hdlr', hdlrData);
 
-  return concatArrays(metaVersion, hdlr, ilst);
+  return createAtom('meta', concatArrays(metaVersion, hdlr, ilst));
 }
 
 /**
@@ -607,11 +606,12 @@ export function injectStemAtomCore(inputBuffer, stemData) {
   newMoovSize += stemAtomSize;
   writeUInt32BE(newFileBuffer, newMoovSize, moovAtom.offset);
 
-  // CRITICAL: Update chunk offset tables (stco/co64)
+  // CRITICAL: Update chunk offset tables (stco/co64) by the total growth of moov,
+  // which includes a udta header created above
 
   // Extract the moov atom, patch offsets, copy back.
   const moovBuffer = sliceArray(newFileBuffer, moovAtom.offset, moovAtom.offset + newMoovSize);
-  updateChunkOffsetsForStem(moovBuffer, stemAtomSize, originalMoovEnd);
+  updateChunkOffsetsForStem(moovBuffer, newMoovSize - moovAtom.size, originalMoovEnd);
   newFileBuffer.set(moovBuffer, moovAtom.offset);
 
   return newFileBuffer;
@@ -734,10 +734,11 @@ export function injectAtomToIlstCore(inputBuffer, atomData) {
     const sizeDelta = ilstSize;
     writeUInt32BE(fileBuffer, currentMoovSize + sizeDelta, moovAtom.offset);
 
-    // Update chunk offsets
+    // Update chunk offsets by the total growth of moov, which includes a udta or
+    // meta atom created above
     const newMoovSize = currentMoovSize + sizeDelta;
     const moovBuffer = sliceArray(fileBuffer, moovAtom.offset, moovAtom.offset + newMoovSize);
-    updateChunkOffsetsForStem(moovBuffer, sizeDelta, originalMoovEnd);
+    updateChunkOffsetsForStem(moovBuffer, newMoovSize - moovAtom.size, originalMoovEnd);
     fileBuffer.set(moovBuffer, moovAtom.offset);
   } else {
     // Check if an atom of the same type already exists in ilst
@@ -803,7 +804,7 @@ export function injectAtomToIlstCore(inputBuffer, atomData) {
     writeUInt32BE(fileBuffer, newMoovSize, moovAtom.offset);
 
     const moovBuffer = sliceArray(fileBuffer, moovAtom.offset, moovAtom.offset + newMoovSize);
-    updateChunkOffsetsForStem(moovBuffer, sizeDelta, originalMoovEnd);
+    updateChunkOffsetsForStem(moovBuffer, newMoovSize - moovAtom.size, originalMoovEnd);
     fileBuffer.set(moovBuffer, moovAtom.offset);
   }
 
