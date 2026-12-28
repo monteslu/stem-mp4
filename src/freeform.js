@@ -260,7 +260,11 @@ function updateMetaWithKara(fileBuffer, metaAtom, karaAtomData) {
 
   // Parse ilst children to find existing kara
   const ilstChildren = parseAtoms(fileBuffer, ilstAtom.dataOffset, ilstAtom.size - 8);
-  const existingKara = findAtom(ilstChildren, '----');
+  const existingKara = ilstChildren.find((child) => {
+    if (child.type !== '----') return false;
+    const decoded = decodeFreeformAtom(fileBuffer, child);
+    return decoded?.namespace === 'com.stems' && decoded.name === 'kara';
+  });
 
   if (existingKara) {
     // Replace existing kara
