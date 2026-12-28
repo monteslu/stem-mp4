@@ -16,8 +16,10 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+import { findIlst, decodeFreeformAtom } from '../src/freeform.js';
 import StemMp4Reader from '../src/reader.js';
 import * as Atoms from '../src/atoms.js';
+import { extractTrack } from '../src/extractor.js';
 
 const EXAMPLE_FILE = path.join(__dirname, 'examples', 'Dr_Tom-House_of_the_rising_sun-clip.stem.m4a');
 
@@ -296,6 +298,27 @@ describe('File Integrity Tests', () => {
         );
       }
     }
+  });
+
+  test('Preservation: Writing kara keeps other freeform atoms', async () => {
+    const freeformNames = file =>
+      findIlst(file)
+        .ilstChildren.filter(atom => atom.type === '----')
+        .map(atom => decodeFreeformAtom(file, atom))
+        .map(({ namespace, name }) => `${namespace}:${name}`);
+
+    // A file without kara, in which another freeform atom comes first
+    const track = extractTrack(await fs.readFile(EXAMPLE_FILE), 0);
+    const withKey = Atoms.addMusicalKeyBuffer(track, 'Am');
+    assert.deepEqual(freeformNames(withKey), ['com.apple.iTunes:initialkey']);
+
+    const first = Atoms.writeKaraAtomBuffer(withKey, { lines: [{ text: 'first' }] });
+    assert.deepEqual(freeformNames(first), ['com.apple.iTunes:initialkey', 'com.stems:kara']);
+
+    // A second write replaces the kara atom
+    const second = Atoms.writeKaraAtomBuffer(first, { lines: [{ text: 'second' }] });
+    assert.deepEqual(freeformNames(second), ['com.apple.iTunes:initialkey', 'com.stems:kara']);
+    assert.deepEqual(Atoms.readKaraAtomBuffer(second), { lines: [{ text: 'second' }] });
   });
 
   test('Binary atoms: vpch writes and reads correctly', async () => {
