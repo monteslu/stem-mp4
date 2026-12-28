@@ -18,6 +18,7 @@ const __dirname = path.dirname(__filename);
 
 import StemMp4Reader from '../src/reader.js';
 import * as Atoms from '../src/atoms.js';
+import { extractTrack } from '../src/extractor.js';
 
 const EXAMPLE_FILE = path.join(__dirname, 'examples', 'Dr_Tom-House_of_the_rising_sun-clip.stem.m4a');
 
@@ -417,6 +418,35 @@ describe('File Integrity Tests', () => {
     // Verify key
     assert.ok(readback.metadata.key, 'Should have key');
     assert.equal(readback.metadata.key, 'Am', 'Key should be Am');
+  });
+
+  test('Files without udta: writes keep the audio and can be read back', async () => {
+    // An extracted track has no udta, and has moov before mdat
+    const track = extractTrack(await fs.readFile(EXAMPLE_FILE), 0);
+    assert.equal(Buffer.from(track).includes('udta'), false);
+
+    const kara = { lines: [{ start: 0, end: 1, text: 'line' }] };
+    const withKey = Atoms.addMusicalKeyBuffer(track, 'Am');
+    const withStem = Atoms.addNiStemsMetadataBuffer(track);
+    const withKara = Atoms.writeKaraAtomBuffer(track, kara);
+    // Here udta exists, but has no meta
+    const withStemAndKey = Atoms.addMusicalKeyBuffer(withStem, 'Am');
+    const withStemAndKara = Atoms.writeKaraAtomBuffer(withStem, kara);
+
+    // Extracting follows the chunk offsets, so wrong offsets give other audio data
+    for (const [name, file] of Object.entries({
+      withKey,
+      withStem,
+      withKara,
+      withStemAndKey,
+      withStemAndKara,
+    })) {
+      assert.ok(Buffer.from(extractTrack(file, 0)).equals(track), `${name}: audio should be unchanged`);
+    }
+
+    assert.deepEqual(Atoms.readKaraAtomBuffer(withKara), kara);
+    assert.deepEqual(Atoms.readKaraAtomBuffer(withStemAndKara), kara);
+    assert.equal(Atoms.readNiStemsMetadataBuffer(withStemAndKara).stems.length, 4);
   });
 
   test('Corruption check: Multiple sequential writes', async () => {
